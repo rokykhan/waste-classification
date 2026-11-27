@@ -143,3 +143,29 @@ Split used: official folders `train/valid/test` → 15820 / 500 / 263 crops.
 - `/kaggle/working/models/efficientnet_b0_v3_best.pt`
 - `/kaggle/working/outputs/CNN_V3_REPORT.json`
 - Grad-CAM jpgs under `/kaggle/working/outputs/`
+
+---
+
+## 10. Journal track: evaluation notebook v2 (Nov 27)
+
+`notebooks/FINAL_PAPER_EVAL_Kaggle.ipynb` is now **v2** (journal). The v1 notebook that produced the CSE 498
+numbers in `Final/` is archived unchanged as `notebooks/FINAL_PAPER_EVAL_v1_CSE498_Kaggle.ipynb` (same SHA-256).
+
+| Gap (literature review / audit) | v2 experiment |
+|---|---|
+| One classifier, unseeded (cf. Paper 11 criticism) | EfficientNet-B0, ResNet-50, MobileNetV2 x seeds 0/1/2, V3 recipe, McNemar + Holm |
+| No ablations | no MixUp / no class weights / single stage / weak augmentation, x 3 seeds |
+| Test images hold one object ("multi-object" unproven) | synthetic composites with 2-4 test objects; k=1 paste control |
+| Grad-CAM only, qualitative in most papers (6, 7) | 6 CAM methods; grounding (G1-G3), distractors, class-discriminativeness (G4-G5), deletion/insertion faithfulness, randomization Spearman |
+| No second dataset (Papers 2, 4, 9, 11) | RealWaste zero-shot, full image vs detect-then-classify |
+| No efficiency numbers (Papers 3, 9, 10) | params, GFLOPs, GPU/CPU latency |
+| Leakage candidates | de-duplicated test result reported for every experiment |
+
+Pre-run audit (Nov 27) fixed: composite CIs now resample source test images (objects are reused across composites);
+one neutral composite background (was seamless for k=1 only, a confound); `k1_small` control separates object scale from
+object count; composites use de-duplicated test objects only; composite/val scratch files moved to /tmp (Kaggle output-file
+limit could lose trained runs); training hard-stop moved to 10.5 h so a session always saves; primary hypotheses H1/H2 and
+the shared-recipe fairness caveat recorded in the protocol.
+
+Verified offline: all cells compile, no undefined/out-of-order names, 50 helper unit tests + composite-statistics tests pass.
+Not yet executed on Kaggle: run `PROFILE = 'smoke'` first.
