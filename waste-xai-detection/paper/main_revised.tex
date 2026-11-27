@@ -1,0 +1,397 @@
+% =====================================================================================
+% main_revised.tex  --  revised draft for the 1-Dec-2026 submission (CSE 498)
+% Created 2026-11-26 as a NEW file; paper/main.tex is left unchanged.
+%
+% RULES FOR THIS DRAFT
+%  * Every value not yet produced by notebooks/FINAL_PAPER_EVAL_Kaggle.ipynb is written as
+%    \pending{<key>}. <key> is the key in FINAL_RESULTS.json -> "paper_numbers".
+%  * Before submission:  grep -c "pending{" main_revised.tex  must be 0 (except the macro definition).
+%  * Earlier numbers (0.91 mAP, 0.901 accuracy, 0.51/0.56 XAI, counting MAE 0.17) are UNVERIFIED and
+%    intentionally absent. 0.901 may only be used if FINAL_RESULTS.json reports
+%    C_cnn_gt_crops.claim_0901.allowed = true; otherwise use the recomputed C.test.acc.
+%  * Where wording depends on an outcome, alternatives are given as comments (A)/(B); choose by the
+%    pre-registered rule, not by preference.
+%  * Only the six existing bibliography entries are cited. Suggested additional citations appear as
+%    \pending{citation ...} notes and must be verified before being added.
+% =====================================================================================
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{hyperref}
+
+% Red, impossible-to-miss marker for every value that does not exist yet.
+\newcommand{\pending}[1]{\textcolor{red}{\textbf{[PENDING: \detokenize{#1}]}}}
+% Placeholder box for figures that will be produced by the final evaluation notebook.
+\newcommand{\figpending}[1]{\fbox{\parbox{0.95\columnwidth}{\centering\vspace{1.5em}\pending{#1}\vspace{1.5em}}}}
+
+\begin{document}
+
+\title{Multi-Object Waste Detection and Explainable Classification Using YOLO and Grad-CAM}
+
+\author{
+\IEEEauthorblockN{\pending{author names}}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering}\\
+\textit{Bangladesh University of Business and Technology (BUBT)}\\
+Dhaka, Bangladesh\\
+Email: \pending{author emails}}
+}
+
+\maketitle
+
+\begin{abstract}
+Manual sorting of household and municipal waste is slow when many items share one scene, and most
+deep-learning waste systems assign a single label per image without explaining it. We present a
+multi-object pipeline that detects each waste item with YOLOv8n, counts the detections, labels each item,
+and attaches Grad-CAM explanations from an auxiliary EfficientNet-B0 crop classifier. On the held-out test
+split of a public TrashNet-derived detection dataset~\cite{thung2016}, the detector reaches
+0.911 mAP@0.50, and counting achieves a mean absolute error of 0.087 with
+91.3\% exact-count accuracy at a confidence threshold selected on the validation split; every test image
+contains a single item, so counting is measured as robustness to spurious and missed boxes.
+On detector-produced crops, the classifier reaches 88.2\% accuracy (macro-F1
+0.866), statistically indistinguishable from the detector's own labels. We score explanations with a
+box-grounded protocol calibrated against chance, a weight-randomized network, and a fixed center prior, and
+find that Grad-CAM maps are object-grounded: they place 1.37$\times$ chance energy inside the box and
+outperform both the randomized network and the center prior under pre-registered criteria.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Waste detection, YOLO, object counting, Explainable AI, Grad-CAM, EfficientNet, smart recycling
+\end{IEEEkeywords}
+
+\section{Introduction}
+Rising waste volumes make automated sorting an important computer-vision problem. Convolutional networks
+can label waste images with high accuracy on clean benchmarks~\cite{thung2016}, yet two gaps remain for
+practical use.
+
+\begin{itemize}
+\item \textbf{Multi-object scenes:} Real photos often contain several items. Whole-image classifiers cannot
+answer how many items are present or what each item is.
+\item \textbf{Explainability:} Accuracy alone does not show whether a model looked at the object or at the
+background, which limits trust~\cite{selvaraju2017}.
+\end{itemize}
+
+\noindent\textbf{Novelty of this work:}
+\begin{itemize}
+\item An end-to-end pipeline: detect $\rightarrow$ count $\rightarrow$ classify $\rightarrow$ explain.
+\item Counting treated as a first-class metric (MAE and exact-count accuracy, with a threshold ablation),
+not only mAP.
+\item Grad-CAM explanations evaluated with a chance-calibrated, box-grounded protocol that includes a
+model-randomization check and a fixed center-prior baseline, rather than by visual inspection alone.
+\item A reproducible evaluation: frozen weights identified by SHA-256, one seeded evaluation notebook,
+strict validation/test separation, and bootstrap confidence intervals.
+\end{itemize}
+
+\section{Motivation behind the Work}
+\subsection{Research context}
+Prior studies report strong TrashNet classification scores~\cite{thung2016}, but many omit detection,
+counting, or scored explanations. Real-life data such as RealWaste~\cite{single2023} expose a domain gap
+relative to clean benchmarks, and a recent systematic review~\cite{fotov2025} lists dataset shift and
+limited explainability as open challenges. Combining detection with Explainable AI (XAI) addresses both
+usability and trust.
+
+\subsection{Applications}
+\begin{itemize}
+\item Educational and citizen apps for waste awareness.
+\item Decision support for recycling-facility triage (not a full industrial replacement).
+\item Research tooling to inspect model failures visually.
+\end{itemize}
+
+\section{Related Work}
+CNN classifiers with transfer learning (ResNet, EfficientNet, MobileNet) dominate image-level waste
+recognition on benchmarks such as TrashNet~\cite{thung2016}. Grad-CAM~\cite{selvaraju2017} is widely used
+to produce qualitative heatmaps for such classifiers. Detection-oriented work~\cite{yudin2024}, including
+work on industrial sorting-line data,
+shows that bounding boxes are needed for multi-item scenes. Real-life landfill data such as
+RealWaste~\cite{single2023} reveal the gap between clean benchmarks and deployment, and a systematic
+review~\cite{fotov2025} identifies dataset shift and limited explainability as open problems. Our detector
+builds on the Ultralytics YOLO framework~\cite{ultralytics}. This work sits at the intersection:
+multi-object detection and counting, plus quantitatively checked Grad-CAM on detected objects.
+
+\section{Proposed Methodology}
+\subsection{Problem formulation}
+Given an RGB image $I$, predict a set of boxes $\{b_i\}$, classes $\{c_i\}$, confidences $\{s_i\}$, the
+count $N=|\{b_i\}|$, and Grad-CAM maps for selected detected objects.
+
+\subsection{Pipeline}
+\begin{enumerate}
+\item \textbf{Detect:} YOLOv8n fine-tuned on the detection labels produces boxes, classes, and scores.
+\item \textbf{Count:} $N$ is the number of boxes with confidence $\geq\tau$ after non-maximum suppression
+(NMS, IoU 0.45).
+\item \textbf{Classify:} each item keeps the YOLO class label. Independently, an EfficientNet-B0 classifier
+predicts the class of the box crop (padded by 8\,px); the YOLO--CNN agreement is reported as a
+consistency signal.
+\item \textbf{Explain:} Grad-CAM~\cite{selvaraju2017} is computed on the classifier's last convolutional
+block for the classifier's \emph{own} predicted class, so each heatmap explains the decision of the model it
+is attached to. It does not explain YOLO's internal decision (Sec.~\ref{sec:limitations}).
+\end{enumerate}
+
+\begin{figure}[!t]
+\centering
+\figpending{figures/workflow.png (Assets/Figure1_Workflow_Diagram.png): update step 3 to match Sec. IV-B}
+\caption{End-to-end workflow.}
+\label{fig:workflow}
+\end{figure}
+
+\subsection{Training setup}
+\textbf{Detector.} YOLOv8n initialized from COCO-pretrained weights (\texttt{yolov8n.pt}), input
+$640\times640$, 30 epochs, batch 16, Ultralytics 8.4.218 with seed 0 and deterministic mode, NVIDIA T4.
+The checkpoint with the best validation fitness is used. % verified from the checkpoint's train_args
+
+\textbf{Classifier.} EfficientNet-B0 with ImageNet initialization, trained on ground-truth box crops
+(padded by 8\,px) from the official training split. Stage 1 trains the head for 8 epochs with the backbone
+frozen (AdamW, learning rate $3\times10^{-4}$); stage 2 fine-tunes all layers for up to 25 epochs (AdamW,
+$5\times10^{-5}$, early stopping with patience 8 on validation accuracy). Both stages use weight decay
+$10^{-3}$, MixUp ($\alpha{=}0.2$), label smoothing 0.1, head dropout 0.4, and class weights
+$\propto n_c^{-1/2}$ clipped to $[0.75, 1.35]$. The released checkpoint reached 0.908 validation accuracy
+at its selected epoch.
+
+\textbf{Reproducibility.} Classifier training was not seeded, so retraining may yield slightly different
+values. All results in Sec.~\ref{sec:eval} are computed from released, frozen weights (SHA-256 recorded in
+the repository) by a single seeded evaluation notebook.
+
+\section{Evaluation / Findings}\label{sec:eval}
+\subsection{Protocol}
+We use the dataset's official train/validation/test splits. The confidence threshold $\tau$ is selected on
+the validation split from $\{0.15, 0.25, 0.35, 0.50\}$ by exact-count accuracy (ties: lower MAE, then lower
+$\tau$); the selected value is $\tau^*{=}0.35$. All headline numbers are then computed once
+on the test split. Because the detector checkpoint was selected on the validation split, validation
+detection scores are reported for reference only. Detections use NMS IoU 0.45, as in the deployed
+pipeline. A prediction is matched to a ground-truth box at IoU $\geq 0.5$ (greedy by confidence,
+class-agnostic). Confidence intervals are 95\% percentile bootstrap intervals over 2{,}000 resamples of
+whole images. Test and validation images were screened for near-duplicates of training images
+(Sec.~\ref{sec:leak}).
+
+\subsection{Detection}
+\begin{table}[!t]
+\centering
+\caption{Detection (YOLOv8n). Test is the result; validation is reference only.}
+\label{tab:det}
+\begin{tabular}{lcccc}
+\toprule
+Split (NMS IoU) & P & R & mAP@.50 & mAP@.50:.95\\
+\midrule
+Test (0.45) & 0.817 & 0.867 & 0.911 & 0.767\\
+Test (0.70, library val default) & 0.814 & 0.867 & 0.910 & 0.767\\
+Validation, ref. (0.45) & 0.848 & 0.865 & 0.907 & 0.776\\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:det} reports detection quality. On the test split the detector reaches 0.911 mAP@0.50 and
+0.767 mAP@0.50:0.95, with recall (0.867) higher than precision (0.817). Changing the NMS IoU from 0.45 to the
+library default of 0.70 alters mAP by less than 0.001, and test scores are in line with the validation
+reference, so the test result is not an artifact of the NMS setting or of checkpoint selection.
+
+\subsection{Counting}
+\begin{table}[!t]
+\centering
+\caption{Counting. $\tau$ ablation on validation; test evaluated once at $\tau^*$.}
+\label{tab:count}
+\begin{tabular}{llcc}
+\toprule
+Split & $\tau$ & MAE [95\% CI] & Exact-count acc. [95\% CI]\\
+\midrule
+Val ($n{=}499$) & 0.15 & 0.106 & 0.904\\
+Val & 0.25 & 0.092 & 0.912\\
+Val & \textbf{0.35} & \textbf{0.062} & \textbf{0.942}\\
+Val & 0.50 & 0.110 & 0.890\\
+\midrule
+Test ($n{=}263$) & $\tau^*{=}0.35$ & 0.087 [0.057, 0.122] & 0.913 [0.878, 0.943]\\
+\bottomrule
+\end{tabular}
+\end{table}
+We compute the mean absolute error (MAE) and exact-count accuracy between the predicted box count and the
+ground-truth count on $n{=}263$ test images (Table~\ref{tab:count}). Low thresholds produce
+duplicate or spurious boxes, and high thresholds miss items; on validation, exact-count accuracy rises from
+0.904 at $\tau{=}0.15$ to 0.942 at $\tau{=}0.35$ and falls to 0.890 at $\tau{=}0.50$, with MAE lowest at
+the same point. The selected $\tau^*{=}0.35$ coincides with the default of the deployed application. On
+test, the mean predicted count is 1.03 against a ground truth of exactly one item per image, so the residual
+error is dominated by spurious extra boxes (17 unmatched predictions versus 8 missed objects; Sec.~ef{sec:cls}).
+Because every test image contains a single item, these numbers measure robustness to duplicate and missed
+detections rather than counting in crowded scenes (Sec.~\ref{sec:limitations}).
+
+\subsection{Per-object classification}\label{sec:cls}
+\begin{table}[!t]
+\centering
+\caption{Per-object classification on the test split.}
+\label{tab:cls}
+\begin{tabular}{lccc}
+\toprule
+Setting & $n$ & Acc. [95\% CI] & Macro-F1\\
+\midrule
+CNN, ground-truth crops & 263 & 0.875 [0.833, 0.916] & 0.855\\
+YOLO label, matched detections & 255 & 0.878 [0.839, 0.918] & 0.870\\
+CNN label, same detections & 255 & 0.882 [0.843, 0.922] & 0.866\\
+\bottomrule
+\end{tabular}
+\end{table}
+Ground-truth crops measure the classifier in isolation; matched detections (IoU $\geq 0.5$) measure it
+inside the pipeline, where crops come from predicted boxes (17 unmatched predictions and
+8 missed objects are excluded from Table~\ref{tab:cls}). On the same detections, the CNN
+minus YOLO accuracy difference is $+0.004$ [$-0.039$, $+0.047$], and the two
+models agree on 86.7\% [82.4, 90.6] of objects. The difference is not significant, so the classifier does
+not improve labeling accuracy; its role in the pipeline is to provide explanations and a consistency signal.
+When the two models agree (221 objects), the shared label is correct 95.0\% of the time; when they disagree
+(34 objects), each is correct less than half the time (YOLO 41\%, CNN 44\%), so disagreement is a useful flag
+for uncertain items. Per-class F1 on ground-truth test crops is highest for cardboard (0.955) and metal
+(0.902) and lowest for trash (0.686, 14 samples, precision 0.571), followed by plastic (0.830), whose
+errors are mainly predictions of trash (5) and glass (3); glass is most often confused with metal (6).
+% 0.901 RULE: do not write "0.901" unless FINAL_RESULTS.json reports C_cnn_gt_crops.claim_0901.allowed = true.
+
+\subsection{Qualitative results}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_detection_test.jpg}
+\caption{Detection and counting on randomly selected test images (seeded selection, not hand-picked).}
+\label{fig:det}
+\end{figure}
+Fig.~\ref{fig:det} shows annotated test images with boxes, class labels, and the predicted versus
+ground-truth count. All four counts are correct; the fourth image also shows a class error (a plastic
+bottle labeled trash at confidence 0.60), consistent with the plastic--trash confusion above.
+
+\subsection{Scored explanations}\label{sec:xai}
+For each detected test object we classify the tight crop, then compute Grad-CAM for that class on a
+context crop $1.5\times$ the box size. The window is placed with a seeded random offset, so the box occupies
+a known, varying sub-region and the rest is real background. We report energy-in-box (EIB, the fraction of
+CAM mass inside the box), pointing (whether the CAM maximum lies inside the box), and
+lift $=$ EIB$/$box-area, where lift $=1$ is chance. We compare with three references on the same crops:
+a uniform map (lift $=1$ by construction), a fixed center Gaussian that ignores the input, and the same
+network with its last two blocks and head re-initialized, following the model-randomization sanity
+check of~\cite{adebayo2018}. The criteria were fixed before evaluation: explanations are called
+object-grounded only if (G1) the lower 95\% bound of lift exceeds 1, (G2) the paired EIB difference
+trained$-$randomized is positive, and (G3) the paired EIB difference trained$-$center-Gaussian is positive
+(lower 95\% bounds $>0$). G3 is required because the box always covers the window center, so a pure
+center prior already scores above chance.
+
+\begin{table}[!t]
+\centering
+\caption{Box-grounded explanation scores on $n{=}162$ detected test objects (chance EIB $=$ mean box area $=$ 0.693).}
+\label{tab:xai}
+\begin{tabular}{lccc}
+\toprule
+Map & EIB & Pointing & Lift\\
+\midrule
+Grad-CAM, trained & 0.917 & 0.981 & 1.368 [1.327, 1.409]\\
+Grad-CAM, randomized & 0.725 & 0.796 & 1.055\\
+Center Gaussian & 0.861 & 1.000 & 1.268\\
+Uniform & = area & = area & 1.00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Of 272 detected test objects, 110 were excluded because the box filled more than 90\% of the context
+window, which leaves no background against which to measure grounding; the remaining 162 are scored.
+All three pre-registered criteria hold. Explanations concentrate on the object above chance (lift 1.368
+[1.327, 1.409]), exceed those of a weight-randomized network (paired $\Delta$EIB $+0.192$ [0.162, 0.221]) and
+those of a fixed center prior (paired $\Delta$EIB $+0.056$ [0.046, 0.067]), indicating that they depend on
+the learned model and on the object rather than on geometry alone. The margin over the center prior is
+modest, and the prior already reaches perfect pointing, so pointing alone is not informative in this
+setting; lift and the paired EIB differences are the evidence.
+% Wording (A) was selected by the pre-registered rule: E.verdict = OBJECT_GROUNDED (G1/G2/G3 all true).
+% (A) E.verdict = OBJECT_GROUNDED:
+%   Explanations concentrate on the object above chance (lift <E.trained.lift> <E.trained.lift_ci95>), exceed
+%   those of a weight-randomized network (paired dEIB <E.delta_eib> <E.delta_eib_ci95>) and those of a fixed
+%   center prior (paired dEIB <E.delta_gauss> <E.delta_gauss_ci95>), indicating that they depend on the
+%   learned model and on the object rather than on geometry alone.
+% (B) E.verdict = NOT_ESTABLISHED:
+%   Grad-CAM did not satisfy the pre-registered criteria (G1/G2/G3 = <E.G1>/<E.G2>/<E.G3>): its object focus
+%   could not be distinguished from <chance / a weight-randomized network / a fixed center prior>. We
+%   therefore use Grad-CAM only as a qualitative visualization and make no quantitative claim about
+%   explanation quality.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_xai_examples.jpg}
+\caption{Grad-CAM on context crops for the first six scored test objects (fixed order, not hand-picked).
+Green: detected box. Middle: trained network. Right: weight-randomized network.}
+\label{fig:xai}
+\end{figure}
+
+\noindent\textit{Note on an earlier metric.} A preliminary version scored the CAM peak against the central
+70\% of tight crops. Because a tight crop is almost entirely object, and the $7{\times}7$ Grad-CAM grid
+places 25 of 49 cells in that region, this score has a chance level of about 0.44--0.51 and is maximized by
+an input-independent central blob, so we do not report it as evidence. On the present test objects it
+gives 0.944 pointing and 0.702 energy, compared with 0.515 and 0.556 in the preliminary version; the change
+reflects a different object sample and is not evidence of improved explanations.
+In Fig.~\ref{fig:xai}, the trained maps follow the object in most rows, whereas the randomized maps scatter
+to the background; the fourth row (a flat cardboard sheet filling most of the window) is a visible failure in
+which the trained map spreads beyond the box.
+% Cross-dataset (RealWaste) evaluation was disabled in the final run (G_realwaste: DISABLED_BY_CONFIG);
+% the section is omitted and listed as future work.
+
+\subsection{Near-duplicate screening}\label{sec:leak}
+Perceptual hashing (dHash, original and horizontally flipped, threshold 4 of 64 bits) flagged
+30 of 263 test and 47 of 499 validation images as near-duplicate candidates of training images. Visual
+inspection of the twelve sampled pairs found three showing the same printed paper item;
+the others are different items on similar plain backgrounds, a known false-positive mode
+of hashing. Excluding all 30 flagged test images changes test results by less than one point: exact-count
+accuracy 0.918 (vs.\ 0.913), counting MAE 0.082 (vs.\ 0.087), CNN accuracy on ground-truth crops 0.876 (vs.\
+0.875), and YOLO label accuracy on matched detections 0.872 (vs.\ 0.878). The reported results are therefore
+not driven by train--test duplicates.
+% Wording (A) selected: few confirmed duplicates, sensitivity change < 1 point.
+% (A) none or few confirmed: "Excluding them changes test results by at most <x> points."
+% (B) many confirmed: add "Results excluding these images are reported as primary." and update Tables I-III.
+
+\section{Discussion}
+\subsection{Comparison with literature}
+Unlike classifier-only studies~\cite{thung2016}, we report counting and attach explanations to individual
+detections; unlike detection-only work~\cite{yudin2024}, we evaluate those explanations against chance and
+control baselines. Direct numerical comparison is limited because datasets and protocols differ.
+
+\subsection{Research questions}
+\begin{itemize}
+\item \textbf{RQ1:} Can YOLO locate and count multiple waste items in one image? --- Partly answered.
+Test mAP@0.50 is 0.911 and counting MAE is 0.087 at $\tau^*$; the $\tau$ ablation shows the
+trade-off between duplicate and missed boxes. Because every test image holds one item, counting in
+multi-item scenes is not yet demonstrated.
+\item \textbf{RQ2:} Can each detected item be classified reliably? --- On matched detections, YOLO labels
+reach 0.878 and the CNN 0.882; the difference is not significant (the confidence intervals overlap
+almost entirely), and trash remains the weakest class.
+\item \textbf{RQ3:} Can Grad-CAM make decisions more interpretable? --- Supported
+quantitatively by box-grounded, randomization- and prior-controlled scores, with a modest margin over a
+center prior.
+\end{itemize}
+
+\subsection{Limitations}\label{sec:limitations}
+\begin{itemize}
+\item Explanations describe the auxiliary classifier, not the detector that assigns the displayed label.
+\item Box-grounded XAI scores treat the whole box as object; mask-level evaluation would be stricter.
+\item Classifier training was unseeded and run once; run-to-run variance was not measured.
+\item The test split is small (263 crops; 14 for trash), so confidence intervals are wide, and all
+training data come from one source.
+\item Every test image contains exactly one item, so counting accuracy reflects spurious and missed boxes,
+not crowded scenes; a multi-item test set is needed.
+\item Cross-dataset generalization (e.g., RealWaste~\cite{single2023}) was not evaluated.
+\item 110 of 272 detected test objects were excluded from explanation scoring because their boxes filled
+almost the entire context window.
+\item Confidence threshold $\tau$ trades duplicate boxes against misses; heavy occlusion, tiny objects,
+and unusual lighting remain difficult.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+We presented a multi-object waste analysis system that detects, counts, classifies, and explains waste
+items in a single image, evaluated with a seeded, test-only protocol and chance-calibrated explanation
+scores. Future work includes explaining the detector itself rather than an auxiliary classifier,
+mask-based explanation evaluation, multi-seed training to measure variance, a multi-item test set for
+counting, zero-shot evaluation on RealWaste~\cite{single2023} and other multi-site data, and edge
+deployment.
+
+\section*{Acknowledgment}
+The authors thank the CSE 498 supervisors and the BUBT CSE department.
+
+\begin{thebibliography}{00}
+\bibitem{thung2016} G. Thung and M. Yang, ``TrashNet,'' 2016. [Online]. Available: https://github.com/garythung/trashnet
+\bibitem{single2023} S. Single, S. Iranmanesh, and R. Raad, ``RealWaste: A novel real-life data set for landfill waste classification using deep learning,'' \emph{Information}, 2023.
+\bibitem{yudin2024} D. A. Yudin et al., ``Hierarchical waste detection with weakly supervised segmentation...,'' \emph{Eng. Appl. Artif. Intell.}, 2024.
+\bibitem{selvaraju2017} R. R. Selvaraju et al., ``Grad-CAM: Visual explanations from deep networks...,'' ICCV, 2017.
+\bibitem{fotov2025} F. Fotovvatikhah et al., ``A systematic review of AI-based techniques for automated waste classification,'' \emph{Sensors}, 2025.
+\bibitem{ultralytics} Ultralytics YOLO docs. [Online]. Available: https://docs.ultralytics.com
+\bibitem{adebayo2018} J. Adebayo, J. Gilmer, M. Muelly, I. Goodfellow, M. Hardt, and B. Kim, ``Sanity checks for saliency maps,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2018.
+\end{thebibliography}
+
+\end{document}

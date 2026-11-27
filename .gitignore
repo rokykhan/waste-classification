@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+*.code-workspace
+
+# Training / run outputs (keep tracked weights under models/ if needed)
+result/
+runs/
+outputs/*
+!outputs/.gitkeep
+*.log
+wandb/
+
+# Large downloaded datasets (keep folder placeholders)
+data/**
+!data/.gitkeep
+!data/README.md
+
+# Temp / scratch
+*.tmp
+*.bak
+~$*

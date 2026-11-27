@@ -1,0 +1,171 @@
+Running FINAL_PAPER_EVAL_Kaggle.ipynb on Kaggle
+
+The whole process takes about 45 minutes of your time; the run itself should take 15–25 minutes on a GPU.
+
+Part 1: Gather the inputs (do this first)
+
+You need up to five inputs. The first two are required; without them the notebook stops with an error.
+
+┌─────┬────────────────────────────┬───────────────────────────────────┬────────────────────────────────────────────────────────────┐
+│  #  │           Input            │             Required?             │                    Where it comes from                     │
+├─────┼────────────────────────────┼───────────────────────────────────┼────────────────────────────────────────────────────────────┤
+│ 1   │ TrashNet detection dataset │ Yes                               │ Public Kaggle dataset alexcsl/trashnet-dataset             │
+├─────┼────────────────────────────┼───────────────────────────────────┼────────────────────────────────────────────────────────────┤
+│ 2   │ YOLO weights               │ Yes                               │ Your file models/yolo_waste_best.pt                        │
+├─────┼────────────────────────────┼───────────────────────────────────┼────────────────────────────────────────────────────────────┤
+│ 3   │ V3 classifier weights      │ Needed for sections C, D, E and G │ Your old V3 Kaggle run (Step 1)                            │
+├─────┼────────────────────────────┼───────────────────────────────────┼────────────────────────────────────────────────────────────┤
+│ 4   │ CNN_V3_REPORT.json         │ Optional                          │ Same V3 run                                                │
+├─────┼────────────────────────────┼───────────────────────────────────┼────────────────────────────────────────────────────────────┤
+│ 5   │ RealWaste dataset          │ Optional                          │ tesnimglen/realwaste-data or growinfame/real-waste-dataset │
+└─────┴────────────────────────────┴───────────────────────────────────┴────────────────────────────────────────────────────────────┘
+
+Step 1: Look for the V3 weights on Kaggle
+
+1. Go to kaggle.com, click your profile picture, then Your Work → Code.
+2. Open the notebook you used for the V3 training (the one based on IMPROVE_CNN_V3_Kaggle.ipynb).
+3. Click the Version dropdown (top right) and look at each version.
+4. Open the Output tab. If you see models/efficientnet_b0_v3_best.pt and outputs/CNN_V3_REPORT.json, the weights still exist. Note the notebook name and version number.
+5. If no version has an Output tab, the weights are lost. You can still do Parts 2–5: the detector sections will produce numbers, and the classifier sections will be marked BLOCKED. Tell me if that happens and we'll plan a seeded retrain.
+
+Step 2: Upload your own YOLO weights as a private dataset
+
+Use the exact file from your repository. The notebook checks its SHA-256 fingerprint against the local copy.
+1. On Kaggle, go to Create → New Dataset.
+2. Upload D:\Paper\waste-xai-detection\models\yolo_waste_best.pt.
+3. Title it yolo-waste-best, keep it Private, and click Create.
+
+Part 2: Create the notebook
+
+Step 3: Import the notebook
+
+1. Go to Create → New Notebook.
+2. Click File → Import Notebook and upload D:\Paper\waste-xai-detection\notebooks\FINAL_PAPER_EVAL_Kaggle.ipynb.
+3. Rename it, for example to FINAL_PAPER_EVAL.
+
+Step 4: Session settings
+
+In the right-hand panel, under Session options:
+- Accelerator: a GPU (GPU T4 x2 or GPU P100).
+- Internet: On. Cell 1 installs pinned package versions. If the toggle is greyed out, verify your phone number in Kaggle account settings.
+- Persistence: can stay off.
+
+Step 5: Attach the inputs
+
+Click + Add Input in the right panel. For each input, search for it and click +:
+1. alexcsl/trashnet-dataset
+2. Your yolo-waste-best dataset from Step 2 (look under Your Datasets)
+3. The V3 weights: under Notebook Output Files (or Your Work → Notebooks), choose the V3 notebook from Step 1. This attaches that notebook's saved output.
+4. (Optional) a RealWaste dataset.
+
+Part 3: Point the notebook at the inputs (the most important step)
+
+Step 6: Copy the real paths
+
+1. Expand each attached input in the right panel's Input section.
+2. Hover over a file or folder and click Copy path. You need five paths:
+
+┌────────────────────┬────────────────────────────────────────────────────────────────────────────────────┐
+│ Variable in cell 2 │                                   Must point to                                    │
+├────────────────────┼────────────────────────────────────────────────────────────────────────────────────┤
+│ DATA_ROOT          │ The folder that contains data.yaml, train/, valid/ and test/                       │
+├────────────────────┼────────────────────────────────────────────────────────────────────────────────────┤
+│ DET_W              │ The .pt file from your yolo-waste-best dataset                                     │
+├────────────────────┼────────────────────────────────────────────────────────────────────────────────────┤
+│ CLS_W              │ efficientnet_b0_v3_best.pt                                                         │
+├────────────────────┼────────────────────────────────────────────────────────────────────────────────────┤
+│ V3_REPORT          │ CNN_V3_REPORT.json (it's fine if this file doesn't exist)                          │
+├────────────────────┼────────────────────────────────────────────────────────────────────────────────────┤
+│ RW_ROOT            │ The RealWaste folder whose subfolders are class names (Cardboard, Glass, Metal, …) │
+└────────────────────┴────────────────────────────────────────────────────────────────────────────────────┘
+
+Step 7: Edit cell 2
+
+Find the block marked EXPLICIT inputs and replace the right-hand sides with your copied paths. For example (your paths will differ):
+
+DATA_ROOT = Path('/kaggle/input/trashnet-dataset')
+DET_W     = Path('/kaggle/input/yolo-waste-best/yolo_waste_best.pt')
+CLS_W     = Path('/kaggle/input/<your-v3-notebook>/models/efficientnet_b0_v3_best.pt')
+V3_REPORT = Path('/kaggle/input/<your-v3-notebook>/outputs/CNN_V3_REPORT.json')
+RW_ROOT   = Path('/kaggle/input/realwaste-data/realwaste-main/RealWaste')
+
+If you don't attach RealWaste, set RUN_REALWASTE = False near the top of cell 2.
+
+Don't change anything else in cell 2. The protocol values (seed, thresholds, NMS IoU 0.45, and so on) are fixed on purpose.
+
+Step 8: Test-run cells 1 and 2 only
+
+1. Click into cell 1 and press Shift+Enter to install packages (about 1 minute).
+2. Press Shift+Enter again to run cell 2. It prints a Dependency status table:
+[OK     ] trashnet_dataset   ...
+[OK     ] yolo_weights       ...
+[OK     ] v3_classifier_weights ...
+3. If any line says MISSING, the cell prints the contents of /kaggle/input. Fix that path and run cell 2 again.
+4. In the printed provenance, check that det_sha256_matches_local_repo is true. If it's false, you attached different YOLO weights from the ones in your repository.
+
+Part 4: The official run
+
+Step 9: Commit
+
+1. Click Save Version (top right).
+2. Choose Save & Run All (Commit). Don't choose "Quick Save", which doesn't keep the outputs.
+3. Click Save. Kaggle reruns the whole notebook from scratch in the background, so you can close the tab.
+4. Wait about 15–25 minutes. Progress shows under the Version dropdown.
+
+Step 10: Check the result
+
+1. When the version shows Succeeded, open it (the Version dropdown → that version).
+2. Scroll to the last cell. It prints:
+   - RECONCILIATION, which compares the earlier unverified numbers with the new ones.
+   - PAPER NUMBERS, every value for the paper.
+   - Either All sections complete. or an !! INCOMPLETE RUN. BLOCKED: ... banner.
+3. Also look for:
+   - claim_0901 → allowed: true/false in section C (whether 0.901 may be cited)
+   - verdict in section E (OBJECT_GROUNDED or NOT_ESTABLISHED)
+
+If the version shows Failed, open the log, scroll to the first red error, and send it to me.
+
+Part 5: Download and send back
+
+Step 11: Download
+
+1. On the version page, open the Output tab and download the outputs/final/ folder. It should contain:
+   - FINAL_RESULTS.json: all the numbers
+   - MANIFEST.txt: SHA-256 fingerprints
+   - fig_detection_test.jpg, fig_xai_examples.jpg, fig_leakage_spotcheck.jpg
+2. Download the executed notebook: ⋮ menu → Download code (this includes the outputs).
+3. Copy the version URL from your browser.
+
+Step 12: Archive locally
+
+Put the files here:
+- D:\Paper\waste-xai-detection\outputs\final\: everything from Step 11
+- D:\Paper\waste-xai-detection\models\efficientnet_b0_v3_best.pt: if you recovered it, download it from the V3 notebook's Output tab
+
+Then send me FINAL_RESULTS.json. I'll fill every PENDING value in main_revised.tex and choose wording A or B by the pre-registered rule.
+
+Common problems
+
+┌────────────────────────────────────────────────┬────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                    Symptom                     │                                                Fix                                                 │
+├────────────────────────────────────────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Required input missing error                   │ DATA_ROOT or DET_W is wrong. Use the listing the notebook prints and copy the exact path.          │
+├────────────────────────────────────────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ data.yaml names ... != [...]                   │ DATA_ROOT points to the wrong dataset or a parent folder. It must be the folder that contains      │
+│                                                │ data.yaml.                                                                                         │
+├────────────────────────────────────────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ checkpoint classes ... != [...] or a strict    │ CLS_W isn't the V3 checkpoint. Make sure the filename is efficientnet_b0_v3_best.pt.               │
+│ load error                                     │                                                                                                    │
+├────────────────────────────────────────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ pip install fails                              │ Internet is off; turn it on in Session options.                                                    │
+├────────────────────────────────────────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Warnings about a read-only cache in            │ Harmless; Ultralytics just can't write its label cache there.                                      │
+│ /kaggle/input                                  │                                                                                                    │
+├────────────────────────────────────────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Ran out of GPU quota                           │ Wait for the weekly reset, or choose GPU P100. The run is short.                                   │
+├────────────────────────────────────────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ G_realwaste: NO_OVERLAP                        │ RW_ROOT is one folder too high or too low. It must be the folder whose subfolders are Cardboard,   │
+│                                                │ Glass, and so on.                                                                                  │
+└────────────────────────────────────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Rule after the run: don't rerun or edit the notebook once the paper numbers are filled in. If you have to rerun, send me the new FINAL_RESULTS.json and I'll copy every number again from it.

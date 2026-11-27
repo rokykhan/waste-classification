@@ -1,0 +1,228 @@
+{
+  "baseline_old_simple": {
+    "test_acc": 0.6209,
+    "pointing": 0.55,
+    "energy": 0.513
+  },
+  "failed_v1_heavy_weights": {
+    "test_acc": 0.5217,
+    "pointing": 0.6875,
+    "energy": 0.562
+  },
+  "v2_overfit": {
+    "best_val": 0.6043,
+    "note": "train~0.91 val~0.60 early stop ep22"
+  },
+  "v3": {
+    "test_acc": 0.8745247148288974,
+    "best_val": 0.908,
+    "xai": {
+      "n_boxes": 103,
+      "pointing_acc": 0.47572815533980584,
+      "mean_energy_center70": 0.5469617551391565
+    },
+    "weights": "/kaggle/working/models/efficientnet_b0_v3_best.pt"
+  },
+  "classification_report": "              precision    recall  f1-score   support\n\n   cardboard     1.0000    0.9130    0.9545        46\n       glass     0.9000    0.8333    0.8654        54\n       metal     0.8409    0.9737    0.9024        38\n       paper     0.8730    0.9167    0.8943        60\n     plastic     0.9070    0.7647    0.8298        51\n       trash     0.5714    0.8571    0.6857        14\n\n    accuracy                         0.8745       263\n   macro avg     0.8487    0.8764    0.8554       263\nweighted avg     0.8867    0.8745    0.8765       263\n",
+  "confusion_matrix": [
+    [
+      42,
+      0,
+      0,
+      3,
+      0,
+      1
+    ],
+    [
+      0,
+      45,
+      6,
+      0,
+      3,
+      0
+    ],
+    [
+      0,
+      1,
+      37,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      55,
+      1,
+      3
+    ],
+    [
+      0,
+      3,
+      1,
+      3,
+      39,
+      5
+    ],
+    [
+      0,
+      0,
+      0,
+      2,
+      0,
+      12
+    ]
+  ],
+  "history": [
+    {
+      "epoch": 1,
+      "stage": 1,
+      "train_acc": 0.2562413821594275,
+      "val_acc": 0.534
+    },
+    {
+      "epoch": 2,
+      "stage": 1,
+      "train_acc": 0.30911367744026397,
+      "val_acc": 0.636
+    },
+    {
+      "epoch": 3,
+      "stage": 1,
+      "train_acc": 0.308381395452177,
+      "val_acc": 0.644
+    },
+    {
+      "epoch": 4,
+      "stage": 1,
+      "train_acc": 0.3132337354093428,
+      "val_acc": 0.678
+    },
+    {
+      "epoch": 5,
+      "stage": 1,
+      "train_acc": 0.314262579206513,
+      "val_acc": 0.682
+    },
+    {
+      "epoch": 6,
+      "stage": 1,
+      "train_acc": 0.31906965571014506,
+      "val_acc": 0.674
+    },
+    {
+      "epoch": 7,
+      "stage": 1,
+      "train_acc": 0.31435343722703485,
+      "val_acc": 0.69
+    },
+    {
+      "epoch": 8,
+      "stage": 1,
+      "train_acc": 0.32227316818497925,
+      "val_acc": 0.696
+    },
+    {
+      "epoch": 9,
+      "stage": 2,
+      "train_acc": 0.34754413215496277,
+      "val_acc": 0.79
+    },
+    {
+      "epoch": 10,
+      "stage": 2,
+      "train_acc": 0.37901320299397595,
+      "val_acc": 0.836
+    },
+    {
+      "epoch": 11,
+      "stage": 2,
+      "train_acc": 0.41445185060081213,
+      "val_acc": 0.844
+    },
+    {
+      "epoch": 12,
+      "stage": 2,
+      "train_acc": 0.42667978437926607,
+      "val_acc": 0.862
+    },
+    {
+      "epoch": 13,
+      "stage": 2,
+      "train_acc": 0.4431288558160245,
+      "val_acc": 0.886
+    },
+    {
+      "epoch": 14,
+      "stage": 2,
+      "train_acc": 0.4569522401823206,
+      "val_acc": 0.892
+    },
+    {
+      "epoch": 15,
+      "stage": 2,
+      "train_acc": 0.4685005801711005,
+      "val_acc": 0.894
+    },
+    {
+      "epoch": 16,
+      "stage": 2,
+      "train_acc": 0.48263841948890496,
+      "val_acc": 0.908
+    },
+    {
+      "epoch": 17,
+      "stage": 2,
+      "train_acc": 0.4840360038314271,
+      "val_acc": 0.898
+    },
+    {
+      "epoch": 18,
+      "stage": 2,
+      "train_acc": 0.49957900349548473,
+      "val_acc": 0.894
+    },
+    {
+      "epoch": 19,
+      "stage": 2,
+      "train_acc": 0.5025679498367946,
+      "val_acc": 0.906
+    },
+    {
+      "epoch": 20,
+      "stage": 2,
+      "train_acc": 0.5127263356618553,
+      "val_acc": 0.904
+    },
+    {
+      "epoch": 21,
+      "stage": 2,
+      "train_acc": 0.5248081605685385,
+      "val_acc": 0.906
+    },
+    {
+      "epoch": 22,
+      "stage": 2,
+      "train_acc": 0.5176308236201765,
+      "val_acc": 0.904
+    },
+    {
+      "epoch": 23,
+      "stage": 2,
+      "train_acc": 0.5302109262540273,
+      "val_acc": 0.906
+    },
+    {
+      "epoch": 24,
+      "stage": 2,
+      "train_acc": 0.538779318634315,
+      "val_acc": 0.904
+    }
+  ],
+  "targets": {
+    "test_acc": 0.85,
+    "pointing": 0.7,
+    "energy": 0.65
+  }
+}

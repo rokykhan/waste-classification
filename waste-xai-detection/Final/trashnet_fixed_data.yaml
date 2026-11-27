@@ -1,0 +1,12 @@
+path: /kaggle/input/datasets/alexcsl/trashnet-dataset
+train: /kaggle/input/datasets/alexcsl/trashnet-dataset/train/images
+val: /kaggle/input/datasets/alexcsl/trashnet-dataset/valid/images
+test: /kaggle/input/datasets/alexcsl/trashnet-dataset/test/images
+nc: 6
+names:
+  0: cardboard
+  1: glass
+  2: metal
+  3: paper
+  4: plastic
+  5: trash

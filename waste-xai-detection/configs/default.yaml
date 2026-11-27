@@ -1,0 +1,34 @@
+classes:
+  - cardboard
+  - glass
+  - metal
+  - paper
+  - plastic
+  - trash
+
+paths:
+  data_root: data
+  trashnet_dir: data/TrashNet
+  yolo_dataset: data/waste_yolo
+  outputs: outputs
+  models: models
+
+classifier:
+  model_name: efficientnet_b0   # mobilenet_v2 | efficientnet_b0 | resnet50
+  image_size: 224
+  batch_size: 32
+  epochs: 15
+  learning_rate: 0.0003
+  num_workers: 2
+
+detector:
+  model_name: yolov8n.pt        # start small on Kaggle
+  image_size: 640
+  epochs: 50
+  batch_size: 16
+  conf_threshold: 0.25
+  iou_threshold: 0.45
+
+explain:
+  method: gradcam
+  use_cuda: true

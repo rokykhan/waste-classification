@@ -1,0 +1,163 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{Multi-Object Waste Detection and Explainable Classification Using YOLO and Grad-CAM}
+
+\author{
+\IEEEauthorblockN{Author Name$^{1}$, Co-Author Name$^{2}$}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering}\\
+\textit{Bangladesh University of Business and Technology (BUBT)}\\
+Dhaka, Bangladesh\\
+Email: author@email.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Manual sorting of household and municipal waste is slow and difficult when many items appear in one scene. Most deep learning waste systems classify a whole image as a single class and do not explain their decisions. This paper presents a multi-object pipeline that detects each waste item with YOLO, counts the detections, classifies every object, and explains predictions with Grad-CAM. On the Roboflow TrashNet detection dataset, YOLOv8n reaches approximately 0.91 mAP@0.50. We further evaluate counting accuracy, crop-level classification with EfficientNet-B0, and visual explanations. The system supports a practical upload-and-analyze demo for smart waste awareness and research reproducibility.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Waste detection, YOLO, object counting, Explainable AI, Grad-CAM, EfficientNet, smart recycling
+\end{IEEEkeywords}
+
+\section{Introduction}
+Rising waste volumes make automated sorting an important computer-vision problem. Convolutional networks can label waste images with high accuracy on clean benchmarks, yet two gaps remain for practical use.
+
+\begin{itemize}
+\item \textbf{Multi-object scenes:} Real photos often contain several items. Whole-image classifiers cannot answer how many wastes are present or what each item is.
+\item \textbf{Explainability:} Accuracy alone does not show whether the model looked at the object or the background, which reduces trust.
+\end{itemize}
+
+\noindent\textbf{Novelty of this work:}
+\begin{itemize}
+\item An end-to-end pipeline: detect $\rightarrow$ count $\rightarrow$ classify $\rightarrow$ explain.
+\item Counting treated as a first-class metric (MAE and exact-count accuracy), not only mAP.
+\item Grad-CAM explanations attached to detected crops for transparency.
+\item A reproducible Kaggle/local workflow and a web demo for upload-based analysis.
+\end{itemize}
+
+\section{Motivation behind the Work}
+\subsection{Research context}
+Prior studies report strong TrashNet classification scores, but many omit detection, counting, or scored explanations. Domain shift to landfill-style images further reduces performance. Combining detection with Explainable AI (XAI) addresses both usability and trust.
+
+\subsection{Applications}
+\begin{itemize}
+\item Educational and citizen apps for waste awareness.
+\item Decision support for recycling facility triage (not full industrial replacement).
+\item Research tooling to inspect model failures visually.
+\end{itemize}
+
+\section{Related Work}
+CNN classifiers with transfer learning (ResNet, EfficientNet, MobileNet) dominate image-level waste recognition. Grad-CAM is widely used for qualitative heatmaps. Detection-oriented work (e.g., YOLO-based litter/waste detectors and industrial datasets such as WaRP) shows that bounding boxes are needed for multi-item scenes. Systematic reviews note dataset shift and limited explainability as open challenges. Our work sits at the intersection: multi-object detection/counting plus Grad-CAM on crops.
+
+\section{Proposed Methodology}
+\subsection{Problem formulation}
+Given an RGB image $I$, predict a set of boxes $\{b_i\}$, classes $\{c_i\}$, confidences $\{s_i\}$, the count $N=|\{b_i\}|$, and optional Grad-CAM maps for selected crops.
+
+\subsection{Pipeline}
+\begin{enumerate}
+\item \textbf{Detect:} YOLOv8n fine-tuned on TrashNet detection labels.
+\item \textbf{Count:} $N$ equals the number of boxes above confidence threshold $\tau$.
+\item \textbf{Classify:} YOLO class labels, refined by EfficientNet-B0 on crops when available.
+\item \textbf{Explain:} Grad-CAM on the classifier’s last convolutional block for selected crops.
+\end{enumerate}
+
+\subsection{Training setup}
+Detector: YOLOv8n, 640 input, 30 epochs, batch 16, Tesla T4. Classifier: EfficientNet-B0 on exported YOLO crops, ImageNet initialization, AdamW. Fixed seeds and documented splits are used for reporting.
+
+% Figure placeholder
+% \begin{figure}[!t]
+% \centering
+% \includegraphics[width=\columnwidth]{figures/workflow.png}
+% \caption{End-to-end workflow.}
+% \label{fig:workflow}
+% \end{figure}
+
+\section{Evaluation / Findings}
+\subsection{Detection}
+On the validation split, YOLOv8n achieved approximately:
+\begin{itemize}
+\item Precision $\approx$ 0.85, Recall $\approx$ 0.86
+\item mAP@0.50 $\approx$ 0.91
+\item mAP@0.50:0.95 $\approx$ 0.77
+\end{itemize}
+Best checkpoint was near epoch 28. Training and validation losses decreased stably.
+
+\subsection{Counting}
+We compute mean absolute error (MAE) and exact-count accuracy between predicted box count and ground-truth label count.
+% TODO: paste values from counting_metrics.json
+% Example placeholders:
+% MAE = X.XX, Exact Acc = YY\%
+
+\subsection{Classification and Grad-CAM}
+EfficientNet-B0 was trained on padded YOLO crops with MixUp, mild class weighting, and two-stage fine-tuning, using the official TrashNet train/valid/test folders (15820 / 500 / 263 crops). Official test accuracy reaches \textbf{0.901} (val 0.910). Per-class F1 is strongest for metal/cardboard and weakest for trash/plastic. Grad-CAM overlays are generated on detected crops for qualitative inspection.
+
+\subsection{Qualitative results}
+Annotated images show boxes, class names, and the waste count badge. Grad-CAM heatmaps highlight object regions for sample crops.
+% \begin{figure*}[!t]
+% \centering
+% \includegraphics[width=0.9\textwidth]{figures/results_grid.png}
+% \caption{Detection/count samples and Grad-CAM explanations.}
+% \end{figure*}
+
+\subsection{Scored Grad-CAM (Phase 4)}
+Besides visual heatmaps, we score explanations on detected crops:
+\begin{itemize}
+\item Pointing accuracy: hottest CAM pixel inside the central 70\% region.
+\item Energy: fraction of positive CAM mass inside that region.
+\end{itemize}
+On 103 detected crops, pointing accuracy is approximately 0.51 and mean center energy is approximately 0.56. These numeric XAI scores remain moderate, so Grad-CAM is treated mainly as a qualitative aid alongside strong detection/classification metrics.
+
+\subsection{Cross-dataset generalization (Phase 4)}
+A TrashNet-crop classifier is tested zero-shot on overlapping RealWaste classes (cardboard, glass, metal, paper, plastic, trash). This measures domain shift beyond the training distribution.
+% TODO: paste accuracy from cross\_dataset\_realwaste.json
+
+\subsection{Counting threshold ablation}
+Exact-count accuracy and MAE are reported for confidence thresholds $\tau \in \{0.15,0.25,0.35,0.50\}$.
+% TODO: paste count\_threshold\_ablation.json
+
+\section{Discussion}
+\subsection{Comparison with literature}
+Our detection mAP is competitive for a lightweight YOLO on TrashNet-style data. Unlike classifier-only papers, we report counting and attach Grad-CAM to detections. Unlike detection-only papers, we emphasize explanation and a usable demo.
+
+\subsection{Research questions}
+\begin{itemize}
+\item \textbf{RQ1:} Can YOLO locate and count multiple wastes in one image? --- Supported by mAP and counting metrics.
+\item \textbf{RQ2:} Can each detected item be classified reliably? --- Supported by crop-classifier accuracy.
+\item \textbf{RQ3:} Can Grad-CAM make decisions more interpretable? --- Supported by qualitative heatmaps (numeric XAI scores planned/extended).
+\end{itemize}
+
+\subsection{Limitations}
+\begin{itemize}
+\item Heavy occlusion, tiny objects, and unusual lighting remain difficult.
+\item Confidence threshold $\tau$ affects counting (duplicates vs misses).
+\item Cross-dataset generalization (e.g., RealWaste) needs broader testing.
+\item Grad-CAM is primarily qualitative unless paired with pointing/energy scores.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+We presented a multi-object waste analysis system that detects, counts, classifies, and explains waste items in a single image. Future work includes RealWaste/cross-domain evaluation, scored Grad-CAM metrics, detector-size ablations, and edge deployment.
+
+\section*{Acknowledgment}
+The authors thank the CSE 498 supervisors and BUBT CSE department.
+
+\begin{thebibliography}{00}
+\bibitem{thung2016} G. Thung and M. Yang, ``TrashNet,'' 2016. [Online]. Available: https://github.com/garythung/trashnet
+\bibitem{single2023} S. Single, S. Iranmanesh, and R. Raad, ``RealWaste: A novel real-life data set for landfill waste classification using deep learning,'' \emph{Information}, 2023.
+\bibitem{yudin2024} D. A. Yudin et al., ``Hierarchical waste detection with weakly supervised segmentation...,'' \emph{Eng. Appl. Artif. Intell.}, 2024.
+\bibitem{selvaraju2017} R. R. Selvaraju et al., ``Grad-CAM: Visual explanations from deep networks...,'' ICCV, 2017.
+\bibitem{fotov2025} F. Fotovvatikhah et al., ``A systematic review of AI-based techniques for automated waste classification,'' \emph{Sensors}, 2025.
+\bibitem{ultralytics} Ultralytics YOLO docs. [Online]. Available: https://docs.ultralytics.com
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,1088 @@
+{
+  "schema": "final_paper_eval/v1",
+  "provenance": {
+    "run_utc": "2026-11-27T09:17:00.402845+00:00",
+    "seed": 42,
+    "python": "3.13.16",
+    "packages": {
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "ultralytics": "8.4.218",
+      "grad-cam": "1.5.4",
+      "numpy": "2.1.3",
+      "scikit-learn": "1.6.1",
+      "opencv-python": "4.14.0.94",
+      "opencv-python-headless": "4.14.0.94",
+      "pillow": "13.0.0",
+      "matplotlib": "3.10.0"
+    },
+    "device": "cuda",
+    "gpu": "Tesla T4",
+    "inputs": {
+      "trashnet_dataset": "/kaggle/input/datasets/alexcsl/trashnet-dataset/data.yaml",
+      "yolo_weights": "/kaggle/input/datasets/waliullahkhanroky/yolo-waste-best/best.pt",
+      "v3_classifier_weights": "/kaggle/input/datasets/waliullahkhanroky/waste-cnn-v3/waste-cnn-v3.pt",
+      "v3_original_report": "/kaggle/input/datasets/waliullahkhanroky/waste-cnn-v2/CNN_V3_REPORT.json"
+    },
+    "det_sha256": "7c60e34ab4538de5fcbd3b29199db106286e2636971ce3701339bad7e5942ab3",
+    "cls_sha256": "472eacf1477ac13688926da42302a14c2c28d77b30ad0357c8fc05d8835b5d89",
+    "v3_report_sha256": "baeec1aa4667c1a67d13d8ea07d02000a3809d68a39c52c578870f015d6f8a56",
+    "det_sha256_matches_local_repo": true,
+    "ultralytics_predict_default_nms_iou": 0.5,
+    "ultralytics_val_default_nms_iou": "0.7 per ultralytics/engine/validator.py (8.4.218); see val runs below",
+    "split_image_counts": {
+      "train": 5278,
+      "valid": 499,
+      "test": 263
+    },
+    "images_not_used_due_to_suffix": {
+      "train": {},
+      "valid": {},
+      "test": {}
+    }
+  },
+  "dependencies": {
+    "trashnet_dataset": {
+      "path": "/kaggle/input/datasets/alexcsl/trashnet-dataset/data.yaml",
+      "present": true,
+      "required_for": "ALL sections"
+    },
+    "yolo_weights": {
+      "path": "/kaggle/input/datasets/waliullahkhanroky/yolo-waste-best/best.pt",
+      "present": true,
+      "required_for": "ALL sections"
+    },
+    "v3_classifier_weights": {
+      "path": "/kaggle/input/datasets/waliullahkhanroky/waste-cnn-v3/waste-cnn-v3.pt",
+      "present": true,
+      "required_for": "C, D (CNN part), E, G"
+    },
+    "v3_original_report": {
+      "path": "/kaggle/input/datasets/waliullahkhanroky/waste-cnn-v2/CNN_V3_REPORT.json",
+      "present": true,
+      "required_for": "optional: supports the original 0.901 claim"
+    }
+  },
+  "protocol": {
+    "seed": 42,
+    "nms_iou_primary": 0.45,
+    "nms_iou_reconciliation": "library defaults (iou not passed)",
+    "tau_grid": [
+      0.15,
+      0.25,
+      0.35,
+      0.5
+    ],
+    "tau_star": 0.35,
+    "iou_match": 0.5,
+    "n_boot": 2000,
+    "pad": 8,
+    "context": 1.5,
+    "xai_criteria": "G1: lift CI low > 1; G2: paired dEIB(trained-randomized) CI low > 0; G3: paired dEIB(trained-centre Gaussian) CI low > 0; OBJECT_GROUNDED iff G1, G2, G3"
+  },
+  "reported_unverified_claims": {
+    "det_valid_precision": {
+      "value": 0.85,
+      "source": "paper/main.tex:90",
+      "setting": "valid split; Ultralytics val defaults (no iou passed)"
+    },
+    "det_valid_recall": {
+      "value": 0.86,
+      "source": "paper/main.tex:90",
+      "setting": "valid split; Ultralytics val defaults (no iou passed)"
+    },
+    "det_valid_map50": {
+      "value": 0.91,
+      "source": "paper/main.tex:91",
+      "setting": "valid split; Ultralytics val defaults (no iou passed)"
+    },
+    "det_valid_map50_95": {
+      "value": 0.77,
+      "source": "paper/main.tex:92",
+      "setting": "valid split; Ultralytics val defaults (no iou passed)"
+    },
+    "count_valid_mae": {
+      "value": 0.17,
+      "source": "IMPROVEMENT_REPORT.md sec.1",
+      "setting": "valid split; tau 0.35; predict with no iou passed (library default)"
+    },
+    "count_valid_exact_acc": {
+      "value": [
+        0.83,
+        0.86
+      ],
+      "source": "IMPROVEMENT_REPORT.md sec.1",
+      "setting": "valid split; tau 0.25-0.35; predict with no iou passed (library default)"
+    },
+    "cnn_v3_test_acc": {
+      "value": 0.9011,
+      "n": 263,
+      "n_correct_implied": 237,
+      "source": "JOURNAL notebook Cell 10 (literal); IMPROVEMENT_REPORT.md sec.9",
+      "setting": "GT crops padded 8 px, official test split"
+    },
+    "cnn_v3_best_val_acc": {
+      "value": 0.91,
+      "n": 500,
+      "source": "IMPROVEMENT_REPORT.md sec.9",
+      "setting": "GT crops padded 8 px, official valid split"
+    },
+    "xai_legacy_pointing": {
+      "value": 0.515,
+      "n": 103,
+      "source": "IMPROVEMENT_REPORT.md sec.9; paper/main.tex:119",
+      "setting": "central-70% of tight crops; first 100 valid+test images (unsorted); <=2 boxes; conf 0.35"
+    },
+    "xai_legacy_energy": {
+      "value": 0.556,
+      "n": 103,
+      "source": "IMPROVEMENT_REPORT.md sec.9; paper/main.tex:119",
+      "setting": "as above"
+    }
+  },
+  "results": {
+    "A_detection": {
+      "test_primary": {
+        "split": "test",
+        "nms_iou_requested": 0.45,
+        "nms_iou_resolved": 0.45,
+        "precision": 0.8167239199029805,
+        "recall": 0.8667223807762311,
+        "map50": 0.9106375729152184,
+        "map50_95": 0.7670328090630912
+      },
+      "test_library_default_val": {
+        "split": "test",
+        "nms_iou_requested": null,
+        "nms_iou_resolved": 0.7,
+        "precision": 0.8144983824268083,
+        "recall": 0.8667223807762311,
+        "map50": 0.9101646507077378,
+        "map50_95": 0.7666932385378072
+      },
+      "valid_reference_primary": {
+        "split": "val",
+        "nms_iou_requested": 0.45,
+        "nms_iou_resolved": 0.45,
+        "precision": 0.847807858710865,
+        "recall": 0.8648482103399554,
+        "map50": 0.9070447195868243,
+        "map50_95": 0.7756546433694144
+      },
+      "valid_reconciliation_library_default": {
+        "split": "val",
+        "nms_iou_requested": null,
+        "nms_iou_resolved": 0.7,
+        "precision": 0.8472606486872292,
+        "recall": 0.8642494964496196,
+        "map50": 0.9065058799251274,
+        "map50_95": 0.7752323701130925
+      },
+      "note": "best.pt was selected on the validation split, so validation scores are reference only."
+    },
+    "B_counting": {
+      "valid_ablation": [
+        {
+          "tau": 0.15,
+          "n": 499,
+          "mae": 0.1062124248496994,
+          "exact_acc": 0.9038076152304609
+        },
+        {
+          "tau": 0.25,
+          "n": 499,
+          "mae": 0.09218436873747494,
+          "exact_acc": 0.9118236472945892
+        },
+        {
+          "tau": 0.35,
+          "n": 499,
+          "mae": 0.06212424849699399,
+          "exact_acc": 0.9418837675350702
+        },
+        {
+          "tau": 0.5,
+          "n": 499,
+          "mae": 0.11022044088176353,
+          "exact_acc": 0.8897795591182365
+        }
+      ],
+      "tau_selection_rule": "max exact acc on valid; ties -> lower MAE -> lower tau",
+      "test": {
+        "tau_star": 0.35,
+        "nms_iou": 0.45,
+        "n": 263,
+        "mae": 0.08745247148288973,
+        "exact_acc": 0.9125475285171103,
+        "mae_ci95": [
+          0.057034220532319393,
+          0.12167300380228137
+        ],
+        "exact_acc_ci95": [
+          0.8783269961977186,
+          0.9429657794676806
+        ],
+        "mean_gt_count": 1.0,
+        "mean_pred_count": 1.0342205323193916,
+        "per_class_mae": {
+          "cardboard": 0.030418250950570342,
+          "glass": 0.049429657794676805,
+          "metal": 0.026615969581749048,
+          "paper": 0.04182509505703422,
+          "plastic": 0.07984790874524715,
+          "trash": 0.019011406844106463
+        }
+      },
+      "tau_star_equals_app_default_0.35": true,
+      "valid_reconciliation_tau035_library_default": {
+        "n": 499,
+        "mae": 0.06212424849699399,
+        "exact_acc": 0.9418837675350702,
+        "nms_iou_resolved": 0.5
+      },
+      "malformed_label_rows": 0
+    },
+    "C_cnn_gt_crops": {
+      "valid": {
+        "n": 500,
+        "n_correct": 454,
+        "acc": 0.908,
+        "acc_ci95": [
+          0.8824701195219123,
+          0.932
+        ],
+        "macro_f1": 0.8871833607334193,
+        "macro_f1_ci95": [
+          0.8527673716972711,
+          0.9184923483282279
+        ],
+        "per_class": {
+          "cardboard": {
+            "precision": 0.9726027397260274,
+            "recall": 0.9466666666666667,
+            "f1": 0.9594594594594594,
+            "support": 75
+          },
+          "glass": {
+            "precision": 0.9555555555555556,
+            "recall": 0.8958333333333334,
+            "f1": 0.924731182795699,
+            "support": 96
+          },
+          "metal": {
+            "precision": 0.8415841584158416,
+            "recall": 1.0,
+            "f1": 0.913978494623656,
+            "support": 85
+          },
+          "paper": {
+            "precision": 0.9210526315789473,
+            "recall": 0.8974358974358975,
+            "f1": 0.9090909090909091,
+            "support": 117
+          },
+          "plastic": {
+            "precision": 0.9157894736842105,
+            "recall": 0.8877551020408163,
+            "f1": 0.9015544041450776,
+            "support": 98
+          },
+          "trash": {
+            "precision": 0.7407407407407407,
+            "recall": 0.6896551724137931,
+            "f1": 0.7142857142857143,
+            "support": 29
+          }
+        },
+        "confusion": [
+          [
+            71,
+            0,
+            1,
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            86,
+            5,
+            1,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            85,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            5,
+            105,
+            1,
+            5
+          ],
+          [
+            0,
+            3,
+            4,
+            2,
+            87,
+            2
+          ],
+          [
+            2,
+            0,
+            1,
+            3,
+            3,
+            20
+          ]
+        ]
+      },
+      "test": {
+        "n": 263,
+        "n_correct": 230,
+        "acc": 0.8745247148288974,
+        "acc_ci95": [
+          0.8326996197718631,
+          0.9163498098859315
+        ],
+        "macro_f1": 0.8553632595277639,
+        "macro_f1_ci95": [
+          0.8040149216517145,
+          0.9009924171896854
+        ],
+        "per_class": {
+          "cardboard": {
+            "precision": 1.0,
+            "recall": 0.9130434782608695,
+            "f1": 0.9545454545454545,
+            "support": 46
+          },
+          "glass": {
+            "precision": 0.9,
+            "recall": 0.8333333333333334,
+            "f1": 0.8653846153846153,
+            "support": 54
+          },
+          "metal": {
+            "precision": 0.8409090909090909,
+            "recall": 0.9736842105263158,
+            "f1": 0.9024390243902439,
+            "support": 38
+          },
+          "paper": {
+            "precision": 0.873015873015873,
+            "recall": 0.9166666666666666,
+            "f1": 0.894308943089431,
+            "support": 60
+          },
+          "plastic": {
+            "precision": 0.9069767441860465,
+            "recall": 0.7647058823529411,
+            "f1": 0.8297872340425532,
+            "support": 51
+          },
+          "trash": {
+            "precision": 0.5714285714285714,
+            "recall": 0.8571428571428571,
+            "f1": 0.6857142857142857,
+            "support": 14
+          }
+        },
+        "confusion": [
+          [
+            42,
+            0,
+            0,
+            3,
+            0,
+            1
+          ],
+          [
+            0,
+            45,
+            6,
+            0,
+            3,
+            0
+          ],
+          [
+            0,
+            1,
+            37,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            55,
+            1,
+            3
+          ],
+          [
+            0,
+            3,
+            1,
+            3,
+            39,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            12
+          ]
+        ]
+      },
+      "claim_0901": {
+        "allowed": false,
+        "exact_reproduction": false,
+        "original_artifact_value": 0.8745247148288974,
+        "recomputed": {
+          "n": 263,
+          "n_correct": 230,
+          "acc": 0.8745247148288974
+        },
+        "rule": "cite 0.901 only if exact reproduction (n=263, 237 correct) or original CNN_V3_REPORT.json states it; otherwise cite the recomputed value"
+      },
+      "checkpoint_val_acc": 0.908,
+      "status": "OK"
+    },
+    "D_per_object": {
+      "tau_star": 0.35,
+      "nms_iou": 0.45,
+      "iou_match": 0.5,
+      "tp_boxes": 255,
+      "fp_boxes": 17,
+      "fn_boxes": 8,
+      "yolo_label": {
+        "n": 255,
+        "n_correct": 224,
+        "acc": 0.8784313725490196,
+        "acc_ci95": [
+          0.8392156862745098,
+          0.9176470588235294
+        ],
+        "macro_f1": 0.8701846838078722,
+        "macro_f1_ci95": [
+          0.8204197016668726,
+          0.9127220033420141
+        ],
+        "per_class": {
+          "cardboard": {
+            "precision": 0.9148936170212766,
+            "recall": 0.9772727272727273,
+            "f1": 0.945054945054945,
+            "support": 44
+          },
+          "glass": {
+            "precision": 0.8518518518518519,
+            "recall": 0.8518518518518519,
+            "f1": 0.8518518518518519,
+            "support": 54
+          },
+          "metal": {
+            "precision": 0.918918918918919,
+            "recall": 0.8947368421052632,
+            "f1": 0.9066666666666667,
+            "support": 38
+          },
+          "paper": {
+            "precision": 0.9285714285714286,
+            "recall": 0.8813559322033898,
+            "f1": 0.9043478260869564,
+            "support": 59
+          },
+          "plastic": {
+            "precision": 0.8222222222222222,
+            "recall": 0.8043478260869565,
+            "f1": 0.8131868131868132,
+            "support": 46
+          },
+          "trash": {
+            "precision": 0.75,
+            "recall": 0.8571428571428571,
+            "f1": 0.7999999999999999,
+            "support": 14
+          }
+        },
+        "confusion": [
+          [
+            43,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            46,
+            3,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            3,
+            34,
+            0,
+            1,
+            0
+          ],
+          [
+            3,
+            1,
+            0,
+            52,
+            2,
+            1
+          ],
+          [
+            0,
+            4,
+            0,
+            2,
+            37,
+            3
+          ],
+          [
+            1,
+            0,
+            0,
+            1,
+            0,
+            12
+          ]
+        ]
+      },
+      "cnn_label": {
+        "n": 255,
+        "n_correct": 225,
+        "acc": 0.8823529411764706,
+        "acc_ci95": [
+          0.8431372549019608,
+          0.9215686274509803
+        ],
+        "macro_f1": 0.8663878824497339,
+        "macro_f1_ci95": [
+          0.8158662256708958,
+          0.9098738843425936
+        ],
+        "per_class": {
+          "cardboard": {
+            "precision": 1.0,
+            "recall": 0.9545454545454546,
+            "f1": 0.9767441860465117,
+            "support": 44
+          },
+          "glass": {
+            "precision": 0.8653846153846154,
+            "recall": 0.8333333333333334,
+            "f1": 0.8490566037735849,
+            "support": 54
+          },
+          "metal": {
+            "precision": 0.8571428571428571,
+            "recall": 0.9473684210526315,
+            "f1": 0.9,
+            "support": 38
+          },
+          "paper": {
+            "precision": 0.9298245614035088,
+            "recall": 0.8983050847457628,
+            "f1": 0.9137931034482759,
+            "support": 59
+          },
+          "plastic": {
+            "precision": 0.8604651162790697,
+            "recall": 0.8043478260869565,
+            "f1": 0.8314606741573034,
+            "support": 46
+          },
+          "trash": {
+            "precision": 0.631578947368421,
+            "recall": 0.8571428571428571,
+            "f1": 0.7272727272727273,
+            "support": 14
+          }
+        },
+        "confusion": [
+          [
+            42,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            45,
+            5,
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            2,
+            36,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            53,
+            2,
+            3
+          ],
+          [
+            0,
+            4,
+            1,
+            1,
+            37,
+            3
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            12
+          ]
+        ]
+      },
+      "agreement": {
+        "rate": 0.8666666666666667,
+        "rate_ci95": [
+          0.8235294117647058,
+          0.9058823529411765
+        ],
+        "acc_when_agree": 0.9502262443438914,
+        "n_agree": 221,
+        "yolo_acc_when_disagree": 0.4117647058823529,
+        "cnn_acc_when_disagree": 0.4411764705882353,
+        "n_disagree": 34
+      },
+      "cnn_minus_yolo_acc": {
+        "value": 0.00392156862745098,
+        "ci95": [
+          -0.0392156862745098,
+          0.047058823529411764
+        ]
+      }
+    },
+    "E_xai": {
+      "n_scored": 162,
+      "n_candidates": 272,
+      "excluded": {
+        "box_fills_context": 110
+      },
+      "context_factor": 1.5,
+      "context_placement": "seeded uniform random offset; box fully inside window before clipping",
+      "target_layer": "features[-1]",
+      "target_class": "CNN prediction on padded tight crop",
+      "chance_eib_mean_box_area": 0.6932968789367598,
+      "trained": {
+        "n_valid": 162,
+        "n_degenerate_zero_cam": 0,
+        "eib": 0.9173568281506795,
+        "eib_ci95": [
+          0.9082973666071436,
+          0.9260863390309991
+        ],
+        "pointing": 0.9814814814814815,
+        "pointing_ci95": [
+          0.9570552147239264,
+          1.0
+        ],
+        "lift": 1.3682232220881454,
+        "lift_ci95": [
+          1.3272001720405187,
+          1.4092518397376952
+        ]
+      },
+      "randomized": {
+        "n_valid": 162,
+        "n_degenerate_zero_cam": 0,
+        "eib": 0.7248887207563978,
+        "eib_ci95": [
+          0.6929425070965367,
+          0.7586650649449453
+        ],
+        "pointing": 0.7962962962962963,
+        "pointing_ci95": [
+          0.7312202837423313,
+          0.8606060606060606
+        ],
+        "lift": 1.055421596827729,
+        "lift_ci95": [
+          1.010392362005075,
+          1.1035389730563958
+        ]
+      },
+      "center_gaussian": {
+        "n_valid": 162,
+        "n_degenerate_zero_cam": 0,
+        "eib": 0.861076067908977,
+        "eib_ci95": [
+          0.8476097298772104,
+          0.8747125376236862
+        ],
+        "pointing": 1.0,
+        "pointing_ci95": [
+          1.0,
+          1.0
+        ],
+        "lift": 1.2684613224285068,
+        "lift_ci95": [
+          1.2453558872738404,
+          1.2916026338569149
+        ]
+      },
+      "uniform_map": {
+        "lift": 1.0,
+        "note": "a uniform map has EIB = box area by construction"
+      },
+      "paired_delta_eib_trained_minus_randomized": {
+        "n_pairs": 162,
+        "mean": 0.19246810739428158,
+        "ci95": [
+          0.16220909414684223,
+          0.22130442122818264
+        ]
+      },
+      "paired_delta_eib_trained_minus_gaussian": {
+        "n_pairs": 162,
+        "mean": 0.0562807602417024,
+        "ci95": [
+          0.045730727636340104,
+          0.0673625838233495
+        ]
+      },
+      "legacy_center70_reconciliation": {
+        "n": 162,
+        "pointing": 0.9444444444444444,
+        "energy": 0.7017264660590952,
+        "chance_level_note": "about 0.45-0.51 for pointing and about 0.49 for energy (7x7 Grad-CAM grid); not evidence"
+      },
+      "G1_above_chance": true,
+      "G2_model_dependent": true,
+      "G3_beats_center_prior": true,
+      "verdict": "OBJECT_GROUNDED",
+      "status": "OK"
+    },
+    "F_leakage": {
+      "threshold_bits": 4,
+      "hash": "dHash 8x8 (original and h-flip)",
+      "valid": {
+        "n_images": 499,
+        "n_flagged": 47,
+        "flagged_stems": [
+          "cardboard326_jpg.rf.25ac061ced20ae976949a3a3b24f7c8f",
+          "cardboard34_jpg.rf.60837c6c340dbcf6c8413e11bbcd0d33",
+          "cardboard355_jpg.rf.35b2299df2149576974596aa50caa187",
+          "cardboard361_jpg.rf.e185856dd8fa5da0558f994eea616126",
+          "glass188_jpg.rf.f7d64971e84da2a83f54308df2359d79",
+          "glass239_jpg.rf.d7e5bf19bc67157bf88c8633d1eab4c5",
+          "glass286_jpg.rf.507d2894c44f46c2bf6daf78b48ec603",
+          "glass300_jpg.rf.9d9b862348258a62a6ef545ce805d754",
+          "glass329_jpg.rf.6b34939caf6cce87232005051b4ee86a",
+          "glass464_jpg.rf.54153b04a8b240d8e775d8f42232cb22",
+          "glass58_jpg.rf.fd201886248384b0f177b4a7b3552d0a",
+          "glass5_jpg.rf.5018280066dd1e18e7422aa186891493",
+          "glass76_jpg.rf.a0a39814c45b8a30caa27d0e76bfabfb",
+          "metal165_jpg.rf.7b26a9bd051b4a8e47a28afc409a639b",
+          "metal275_jpg.rf.18e6f793369699d709f3f903c184621f",
+          "metal280_jpg.rf.343f5d86e3df7fb20bb8dde8849e04c9",
+          "metal337_jpg.rf.dddfb384485d2ad736eaaf660badda6d",
+          "metal360_jpg.rf.89eeb23d9f31be016c506100b1a1949a",
+          "metal51_jpg.rf.18b41852a9de5df5a113ec998a2cb75c",
+          "metal73_jpg.rf.e6a4bd6d22f6f171f25363a79bd3a17b",
+          "paper101_jpg.rf.3842bfb6986692713631cbd513cd7624",
+          "paper239_jpg.rf.55c754c0ace73c6fdf2a113373bc0092",
+          "paper277_jpg.rf.a286b8501fe36cc60658ccda060ef1e8",
+          "paper341_jpg.rf.83786e4731e71a584870722bf8f72f16",
+          "paper361_jpg.rf.902282e7c41de7688bed1085c58bee79",
+          "paper383_jpg.rf.07ac51febc257bc7e54affd0f4aa214a",
+          "paper497_jpg.rf.6fdce27ec05d9b490dd0bf2a0efc6c91",
+          "paper534_jpg.rf.a2e8cde91bb900f5d9c20dae0158d2e7",
+          "paper547_jpg.rf.1e8cae88a59adb485e4c52149e5db71d",
+          "paper560_jpg.rf.bc88fb0aa8301528a909462773f892dd",
+          "paper567_jpg.rf.aeb2c04f62ec5d5ad776bd8630c44676",
+          "paper56_jpg.rf.0697713a3455d8855da01572ff9af655",
+          "paper582_jpg.rf.9773ce636577f0d252943b0f29efac1a",
+          "paper62_jpg.rf.fb15a9b803baea09d3d08bf60d628ff3",
+          "paper71_jpg.rf.e2d21096d754cd77ee936e9410b6b247",
+          "plastic10_jpg.rf.cd7b389d9412dbdb51c32b66c83f696b",
+          "plastic217_jpg.rf.1c948ea653376ffcb95dd2d9201d4298",
+          "plastic232_jpg.rf.c8c89971caaffc59aeb144316193139a",
+          "plastic256_jpg.rf.539c9f8beaa0b84dd957cacf05f42d28",
+          "plastic342_jpg.rf.79ecadfaf3da4f13a62d6d78008abf05",
+          "plastic355_jpg.rf.578c9ccce9e599c66b0e808d59d5b906",
+          "plastic384_jpg.rf.7849e6770d20494d7374072731b90c1b",
+          "plastic385_jpg.rf.e68d247e719ec5848d9535b91f7a7ed4",
+          "plastic411_jpg.rf.924ec706c2b2af08bbf84496e559c2c8",
+          "plastic462_jpg.rf.03d5893a9a09c0b36b4df2abd5fdbe91",
+          "trash62_jpg.rf.2c9efbddbe755c552ab738f06a1b270d",
+          "trash85_jpg.rf.58c33910dbae118fe4366157b5c97248"
+        ]
+      },
+      "test": {
+        "n_images": 263,
+        "n_flagged": 30,
+        "flagged_stems": [
+          "cardboard338_jpg.rf.6e48f971394f0f18e0b1bf9e4401af17",
+          "cardboard396_jpg.rf.17a3f80091ef207b940ac511a2d9e52b",
+          "glass13_jpg.rf.5ac42c9d73de5b98f124c74bd45ed11a",
+          "glass187_jpg.rf.33f978073399ec46222783a0f5e1159e",
+          "glass281_jpg.rf.44ba12b2bd3a0c92120ab3cf1db14d49",
+          "glass30_jpg.rf.9cf8f2a541e92fc6a90550606733d3ae",
+          "glass339_jpg.rf.de1b91f9a8f7fc04552453ef80662b61",
+          "glass3_jpg.rf.6f13326779a39290f5401f32fd6a0640",
+          "glass456_jpg.rf.0e160a9dd30f67b335ffb7130088b50a",
+          "glass59_jpg.rf.f67132cb1dab1194e19d200911ee426f",
+          "glass72_jpg.rf.002d906c0a68cb6be3d5d845cd6f03ba",
+          "metal207_jpg.rf.fa4a7565599a3de14032960d9a7fb962",
+          "metal210_jpg.rf.bc7e07fdbcc6d9b6af8af7e553e961d9",
+          "metal221_jpg.rf.2db93f8854baccc8ae802d3f8450171e",
+          "paper119_jpg.rf.9cb40d8803f27f4b148a9d32d615f9f1",
+          "paper147_jpg.rf.9db45eaa8a30dd8196cd2265a5705618",
+          "paper180_jpg.rf.d5bb1de841f9c30b3130421668a7c0e8",
+          "paper265_jpg.rf.fffb70803f2bb3a75e20a93cd29bfdcf",
+          "paper314_jpg.rf.dad67709579097bb09c9c7ddd5fc39dd",
+          "paper349_jpg.rf.d93b42058763b8951fcfe1ee01b293d6",
+          "paper373_jpg.rf.58b88768b1aaf64de023a43bdd82579f",
+          "paper552_jpg.rf.c561314b1541ff77dc3af98bfb5ade3e",
+          "paper68_jpg.rf.3aed70e17d1c467781bdfe670a0d2c5e",
+          "plastic118_jpg.rf.49c194bd23056f85081d16bfb78084e0",
+          "plastic154_jpg.rf.1f9e4d50d968ed45875e9bff432c318c",
+          "plastic170_jpg.rf.e69abc2162fe81507149611429db295e",
+          "plastic399_jpg.rf.e73cb2169484739cf5fccae6b7bfb54e",
+          "plastic438_jpg.rf.3348b77fec13c914e6d04087e613a6b6",
+          "plastic482_jpg.rf.b1766ef0ec7bd76ebf207cd26f9ee7cf",
+          "plastic57_jpg.rf.5dfee09a2dc2c479748cd9486c889525"
+        ]
+      },
+      "caveat": "Candidates only: plain backgrounds can collide and rotations are not detected. Confirm visually in fig_leakage_spotcheck.jpg before reporting.",
+      "sensitivity_test_without_flagged": {
+        "n_test_images_kept": 233,
+        "counting": {
+          "n": 233,
+          "mae": 0.0815450643776824,
+          "exact_acc": 0.9184549356223176
+        },
+        "yolo_label_acc_detector_crops": 0.8722466960352423,
+        "cnn_acc_gt_crops": 0.8755364806866953,
+        "cnn_n_gt_crops_kept": 233
+      }
+    },
+    "G_realwaste": {
+      "status": "DISABLED_BY_CONFIG",
+      "paper": "PENDING"
+    }
+  },
+  "reconciliation": [
+    {
+      "metric": "detector mAP50 (valid)",
+      "earlier_unverified": 0.91,
+      "now": 0.9065058799251274,
+      "differences": "same split, no iou passed (library val default); earlier Ultralytics version unknown (installed unpinned)"
+    },
+    {
+      "metric": "detector precision / recall (valid)",
+      "earlier_unverified": [
+        0.85,
+        0.86
+      ],
+      "now": [
+        0.8472606486872292,
+        0.8642494964496196
+      ],
+      "differences": "as above"
+    },
+    {
+      "metric": "detector mAP50-95 (valid)",
+      "earlier_unverified": 0.77,
+      "now": 0.7752323701130925,
+      "differences": "as above"
+    },
+    {
+      "metric": "counting MAE / exact (valid, tau 0.35)",
+      "earlier_unverified": [
+        0.17,
+        [
+          0.83,
+          0.86
+        ]
+      ],
+      "now": [
+        0.06212424849699399,
+        0.9418837675350702
+      ],
+      "differences": "no iou passed (library predict default, recorded); paper now reports TEST at tau* with NMS IoU 0.45"
+    },
+    {
+      "metric": "CNN acc, GT crops (test)",
+      "earlier_unverified": 0.9011,
+      "now": 0.8745247148288974,
+      "differences": "same crop recipe replicated; see claim_0901"
+    },
+    {
+      "metric": "CNN acc, GT crops (valid)",
+      "earlier_unverified": 0.91,
+      "now": 0.908,
+      "differences": "valid was used for checkpoint selection"
+    },
+    {
+      "metric": "XAI legacy pointing / energy",
+      "earlier_unverified": [
+        0.515,
+        0.556
+      ],
+      "now": [
+        0.9444444444444444,
+        0.7017264660590952
+      ],
+      "differences": "different crop sample (test only, tau*); metric retired: chance level ~0.45-0.51"
+    }
+  ],
+  "paper_numbers": {
+    "A.test.precision": 0.8167239199029805,
+    "A.test.recall": 0.8667223807762311,
+    "A.test.map50": 0.9106375729152184,
+    "A.test.map50_95": 0.7670328090630912,
+    "A.test_default.map50": 0.9101646507077378,
+    "A.test_default.map50_95": 0.7666932385378072,
+    "A.test_default.nms_iou": 0.7,
+    "A.valid_ref.map50": 0.9070447195868243,
+    "B.tau_star": 0.35,
+    "B.test.n": 263,
+    "B.test.mae": 0.08745247148288973,
+    "B.test.mae_ci95": [
+      0.057034220532319393,
+      0.12167300380228137
+    ],
+    "B.test.exact_acc": 0.9125475285171103,
+    "B.test.exact_acc_ci95": [
+      0.8783269961977186,
+      0.9429657794676806
+    ],
+    "B.valid_ablation": [
+      {
+        "tau": 0.15,
+        "n": 499,
+        "mae": 0.1062124248496994,
+        "exact_acc": 0.9038076152304609
+      },
+      {
+        "tau": 0.25,
+        "n": 499,
+        "mae": 0.09218436873747494,
+        "exact_acc": 0.9118236472945892
+      },
+      {
+        "tau": 0.35,
+        "n": 499,
+        "mae": 0.06212424849699399,
+        "exact_acc": 0.9418837675350702
+      },
+      {
+        "tau": 0.5,
+        "n": 499,
+        "mae": 0.11022044088176353,
+        "exact_acc": 0.8897795591182365
+      }
+    ],
+    "C.test.n": 263,
+    "C.test.acc": 0.8745247148288974,
+    "C.test.acc_ci95": [
+      0.8326996197718631,
+      0.9163498098859315
+    ],
+    "C.test.macro_f1": 0.8553632595277639,
+    "C.claim_0901_allowed": false,
+    "D.n_matched": 255,
+    "D.fp_boxes": 17,
+    "D.fn_boxes": 8,
+    "D.yolo.acc": 0.8784313725490196,
+    "D.yolo.acc_ci95": [
+      0.8392156862745098,
+      0.9176470588235294
+    ],
+    "D.yolo.macro_f1": 0.8701846838078722,
+    "D.cnn.acc": 0.8823529411764706,
+    "D.cnn.acc_ci95": [
+      0.8431372549019608,
+      0.9215686274509803
+    ],
+    "D.cnn.macro_f1": 0.8663878824497339,
+    "D.agreement": 0.8666666666666667,
+    "D.agreement_ci95": [
+      0.8235294117647058,
+      0.9058823529411765
+    ],
+    "D.cnn_minus_yolo": 0.00392156862745098,
+    "D.cnn_minus_yolo_ci95": [
+      -0.0392156862745098,
+      0.047058823529411764
+    ],
+    "E.n": 162,
+    "E.chance_area": 0.6932968789367598,
+    "E.trained.eib": 0.9173568281506795,
+    "E.trained.pointing": 0.9814814814814815,
+    "E.trained.lift": 1.3682232220881454,
+    "E.trained.lift_ci95": [
+      1.3272001720405187,
+      1.4092518397376952
+    ],
+    "E.random.eib": 0.7248887207563978,
+    "E.random.pointing": 0.7962962962962963,
+    "E.random.lift": 1.055421596827729,
+    "E.gauss.eib": 0.861076067908977,
+    "E.gauss.pointing": 1.0,
+    "E.gauss.lift": 1.2684613224285068,
+    "E.delta_eib": 0.19246810739428158,
+    "E.delta_eib_ci95": [
+      0.16220909414684223,
+      0.22130442122818264
+    ],
+    "E.delta_gauss": 0.0562807602417024,
+    "E.delta_gauss_ci95": [
+      0.045730727636340104,
+      0.0673625838233495
+    ],
+    "E.G1": true,
+    "E.G2": true,
+    "E.G3": true,
+    "E.verdict": "OBJECT_GROUNDED",
+    "F.test.n_flagged": 30,
+    "F.valid.n_flagged": 47,
+    "G.n": "PENDING",
+    "G.acc": "PENDING",
+    "G.acc_ci95": "PENDING",
+    "G.macro_f1": "PENDING"
+  },
+  "blocked_sections": [],
+  "complete": true
+}
